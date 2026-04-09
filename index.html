@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bank Transaction Predictor</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0f172a;
+      --surface:   #1e293b;
+      --card:      #243044;
+      --border:    #334155;
+      --accent:    #38bdf8;
+      --accent2:   #818cf8;
+      --green:     #34d399;
+      --red:       #f87171;
+      --yellow:    #fbbf24;
+      --text:      #e2e8f0;
+      --muted:     #94a3b8;
+      --radius:    14px;
+      --shadow:    0 4px 32px rgba(0,0,0,.45);
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 16px 80px;
+    }
+
+    /* ── Header ─────────────────────────── */
+    .header {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+    .header h1 {
+      font-size: clamp(1.6rem, 4vw, 2.4rem);
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -0.5px;
+    }
+    .header p {
+      color: var(--muted);
+      margin-top: 8px;
+      font-size: 0.95rem;
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(56,189,248,.12); border: 1px solid rgba(56,189,248,.25);
+      color: var(--accent); border-radius: 999px;
+      padding: 4px 14px; font-size: 0.78rem; font-weight: 600;
+      margin-top: 12px;
+    }
+
+    /* ── Layout ─────────────────────────── */
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      width: 100%;
+      max-width: 900px;
+    }
+    @media (max-width: 680px) { .layout { grid-template-columns: 1fr; } }
+
+    /* ── Card ───────────────────────────── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      box-shadow: var(--shadow);
+    }
+    .card-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 20px;
+    }
+
+    /* ── Form elements ──────────────────── */
+    .field { margin-bottom: 18px; }
+    label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    input, select {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.95rem;
+      transition: border-color .2s, box-shadow .2s;
+      outline: none;
+    }
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56,189,248,.18);
+    }
+    select option { background: var(--surface); }
+
+    .btn {
+      width: 100%;
+      padding: 13px;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      border: none;
+      border-radius: 10px;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: .02em;
+      transition: opacity .2s, transform .1s;
+      margin-top: 6px;
+    }
+    .btn:hover  { opacity: .9; }
+    .btn:active { transform: scale(.98); }
+
+    /* ── Result panel ───────────────────── */
+    .result-placeholder {
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      height: 100%; min-height: 260px;
+      color: var(--muted); text-align: center; gap: 12px;
+    }
+    .result-placeholder svg { opacity: .35; }
+
+    .result-box { height: 100%; }
+    .verdict {
+      font-size: 1.15rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .verdict.high { color: var(--red); }
+    .verdict.normal { color: var(--green); }
+
+    /* Probability bar */
+    .prob-label {
+      font-size: 0.8rem; color: var(--muted);
+      display: flex; justify-content: space-between;
+      margin-bottom: 4px;
+    }
+    .prob-bar-bg {
+      background: var(--surface); border-radius: 999px;
+      height: 10px; overflow: hidden; margin-bottom: 16px;
+    }
+    .prob-bar-fill {
+      height: 100%; border-radius: 999px;
+      background: linear-gradient(90deg, #34d399, #fbbf24, #f87171);
+      transition: width .6s ease;
+    }
+
+    /* Stats grid */
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; }
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .stat-key { font-size: 0.72rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+    .stat-val { font-size: 1.1rem; font-weight: 800; margin-top: 4px; }
+
+    /* Insight */
+    .insight {
+      background: rgba(129,140,248,.1);
+      border: 1px solid rgba(129,140,248,.25);
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 0.87rem;
+      line-height: 1.6;
+      color: var(--text);
+    }
+
+    /* Error */
+    .error-box {
+      background: rgba(248,113,113,.1);
+      border: 1px solid rgba(248,113,113,.3);
+      border-radius: 10px;
+      padding: 14px 16px;
+      color: var(--red);
+      font-size: 0.9rem;
+      margin-bottom: 16px;
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 48px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🏦 Transaction Intelligence</h1>
+  <p>Predict whether a bank transaction is <strong>high-value</strong> using ML</p>
+  <span class="badge">
+    <svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="#34d399"/></svg>
+    Model live · AUC {{ result.model_auc if result else "0.9995" }}
+  </span>
+</div>
+
+<div class="layout">
+
+  <!-- ── Form card ───────────────────────────── -->
+  <div class="card">
+    <div class="card-title">📋 Transaction Details</div>
+
+    {% if error %}
+    <div class="error-box">{{ error }}</div>
+    {% endif %}
+
+    <form method="POST" action="/">
+
+      <div class="field">
+        <label>Customer Age (years)</label>
+        <input type="number" name="age" min="1" max="99" required
+               value="{{ form_data.get('age', 35) }}" placeholder="e.g. 32" />
+      </div>
+
+      <div class="field">
+        <label>Account Balance (₹)</label>
+        <input type="number" name="balance" step="0.01" min="0" required
+               value="{{ form_data.get('balance', '') }}" placeholder="e.g. 45000" />
+      </div>
+
+      <div class="field">
+        <label>Transaction Amount (₹)</label>
+        <input type="number" name="txn_amount" step="0.01" min="1" required
+               value="{{ form_data.get('txn_amount', '') }}" placeholder="e.g. 3500" />
+      </div>
+
+      <div class="field">
+        <label>Hour of Transaction (0–23)</label>
+        <input type="number" name="txn_hour" min="0" max="23" required
+               value="{{ form_data.get('txn_hour', 14) }}" />
+      </div>
+
+      <div class="field">
+        <label>Month (1–12)</label>
+        <input type="number" name="txn_month" min="1" max="12" required
+               value="{{ form_data.get('txn_month', 6) }}" />
+      </div>
+
+      <div class="field">
+        <label>Gender</label>
+        <select name="gender">
+          <option value="M" {% if form_data.get('gender')=='M' %}selected{% endif %}>Male</option>
+          <option value="F" {% if form_data.get('gender')=='F' %}selected{% endif %}>Female</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>City / Location</label>
+        <select name="location">
+          {% for city in cities %}
+          <option value="{{ city }}" {% if form_data.get('location')==city %}selected{% endif %}>
+            {{ city }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <button type="submit" class="btn">🔍 Predict</button>
+    </form>
+  </div>
+
+  <!-- ── Result card ──────────────────────────── -->
+  <div class="card">
+    <div class="card-title">📊 Prediction Result</div>
+
+    {% if result %}
+    <div class="result-box">
+
+      <div class="verdict {{ 'high' if result.is_high else 'normal' }}">
+        {{ result.label }}
+      </div>
+
+      <div class="prob-label">
+        <span>Probability</span>
+        <span>{{ result.prob }}</span>
+      </div>
+      <div class="prob-bar-bg">
+        <div class="prob-bar-fill" style="width: {{ result.prob_raw }}%"></div>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-key">Confidence</div>
+          <div class="stat-val" style="color: {% if result.prob_raw >= 80 %}var(--red){% elif result.prob_raw >= 50 %}var(--yellow){% else %}var(--green){% endif %}">
+            {{ result.prob }}
+          </div>
+        </div>
+        <div class="stat">
+          <div class="stat-key">HV Threshold</div>
+          <div class="stat-val" style="color:var(--accent)">{{ result.threshold }}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-key">Model</div>
+          <div class="stat-val" style="font-size:.85rem; font-weight:700">{{ result.model_name }}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-key">Model AUC</div>
+          <div class="stat-val" style="color:var(--green)">{{ result.model_auc }}</div>
+        </div>
+      </div>
+
+      <div class="insight">{{ result.insight }}</div>
+
+    </div>
+
+    {% else %}
+    <div class="result-placeholder">
+      <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+      </svg>
+      <p>Fill in the form and click <strong>Predict</strong><br>to see the ML result here.</p>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+
+<footer>
+  Bank Transaction ML · Random Forest · Trained on 200k transactions · AUC 0.9995
+</footer>
+
+</body>
+</html>
